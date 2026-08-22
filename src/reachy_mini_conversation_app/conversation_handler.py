@@ -1,4 +1,5 @@
 from __future__ import annotations
+from random import random
 import time
 import asyncio
 import logging
@@ -94,12 +95,22 @@ class ConversationHandler(AsyncStreamHandler, ABC):
         return handler_output
 
     async def send_idle_signal(self, idle_duration: float) -> None:
-        """Run a locally selected idle tool without sending an idle turn to the model."""
         if not self._is_connected():
-            logger.debug("No active session; cannot run idle tool")
+            logger.debug("No active session; cannot run idle behavior")
+            return
+
+        if random.random() < 0.25:
+            await self.say(
+                "There has been a quiet period. "
+                "If it feels natural, initiate one brief interaction in your personality. "
+                "You may ask a curious question, make a small observation based only on "
+                "known context, or follow up on something previously discussed. "
+                "Do not speak merely to fill silence."
+            )
             return
 
         available_tool_names = {spec["name"] for spec in get_tool_specs()}
+
         await start_idle_tool_call(
             deps=self.deps,
             tool_manager=self.tool_manager,
