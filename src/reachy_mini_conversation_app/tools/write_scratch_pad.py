@@ -9,7 +9,7 @@ from reachy_mini_conversation_app.tools.core_tools import Tool, ToolDependencies
 
 logger = logging.getLogger(__name__)
 
-BACKEND_URL = os.getenv("REACHY_MINI_BACKEND_URL", "http://localhost:8001").rstrip("/")
+BACKEND_URL = os.getenv("REACHY_MINI_BACKEND_URL", "http://192.168.1.214:8020").rstrip("/")
 
 
 class WriteScratchPad(Tool):
