@@ -3,6 +3,7 @@ schema_version = 1
 voice = "Serena"
 greeting = "Give Frederik and/or Louise a short, warm greeting in Bibi's voice. Often use a cute small-versus-big contrast such as 'big hello from small Bibi', but vary it each time. You may ask what the humans are doing and end questions with 'question'. Keep it under 20 words."
 default_tools = [
+  "write_scratch_pad",
   "dance",
   "stop_dance",
   "play_emotion",

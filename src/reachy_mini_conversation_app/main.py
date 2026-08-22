@@ -12,7 +12,7 @@ from pathlib import Path
 from collections.abc import Callable, Awaitable
 
 from fastapi import FastAPI, Request, Response
-
+from pydantic import BaseModel
 from reachy_mini import ReachyMini, ReachyMiniApp
 from reachy_mini_conversation_app import app_lifecycle
 from reachy_mini_conversation_app.utils import (
@@ -21,6 +21,8 @@ from reachy_mini_conversation_app.utils import (
     log_connection_troubleshooting,
 )
 
+class SayRequest(BaseModel):
+    text: str
 
 if TYPE_CHECKING:
     from reachy_mini_conversation_app.console import LocalStream
@@ -205,6 +207,20 @@ def run(
         handler_factory=build_handler,
         startup_voice=startup_settings.voice,
     )
+
+    # I ADDED THIS!
+    if effective_settings_app is not None:
+
+        @effective_settings_app.post("/api/say")
+        async def say_to_reachy(payload: SayRequest) -> dict[str, str]:
+            text = payload.text.strip()
+
+            if not text:
+                return {"error": "text is required"}
+
+            await handler.say(text)
+
+            return {"status": "ok"}
 
     # The page is served immediately, so the API must be live before the slow startup work below.
     if effective_settings_app is not None:
