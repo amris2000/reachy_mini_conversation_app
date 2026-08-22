@@ -27,7 +27,7 @@ QueueItem: TypeAlias = AudioFrame | AdditionalOutputs
 class ConversationHandler(AsyncStreamHandler, ABC):
     """Shared app handler contract and idle behavior for realtime conversation backends."""
 
-    IDLE_BEHAVIOR_THRESHOLD_S: ClassVar[float] = 30.0
+    IDLE_BEHAVIOR_THRESHOLD_S: ClassVar[float] = 120.0
 
     deps: ToolDependencies
     tool_manager: BackgroundToolManager
@@ -96,15 +96,30 @@ class ConversationHandler(AsyncStreamHandler, ABC):
 
     async def send_idle_signal(self, idle_duration: float) -> None:
         if not self._is_connected():
-            logger.debug("No active session; cannot run proactive idle turn")
+            logger.debug("No active session; cannot run idle behavior")
             return
 
-        logger.info("Triggering proactive idle conversation after %.1fs", idle_duration)
+        if self.deps.proactive_enabled and random.random() < 0.5:
+            logger.info(
+                "Triggering proactive idle conversation after %.1fs",
+                idle_duration,
+            )
 
-        await self.say(
-            "Initiate one brief, natural interaction in your personality. "
-            "Ask a curious question, follow up on recent context, or make a "
-            "context-supported observation. Keep it under 20 words."
+            await self.say(
+                "Initiate one brief, natural interaction in your personality. "
+                "Ask a curious question, follow up on recent context, or make a "
+                "context-supported observation. Keep it under 20 words."
+            )
+            return
+
+        available_tool_names = {spec["name"] for spec in get_tool_specs()}
+
+        await start_idle_tool_call(
+            deps=self.deps,
+            tool_manager=self.tool_manager,
+            output_queue=self.output_queue,
+            available_tool_names=available_tool_names,
+            idle_duration=idle_duration,
         )
 
     # async def send_idle_signal(self, idle_duration: float) -> None:
