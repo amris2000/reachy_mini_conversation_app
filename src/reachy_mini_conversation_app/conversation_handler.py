@@ -27,7 +27,7 @@ QueueItem: TypeAlias = AudioFrame | AdditionalOutputs
 class ConversationHandler(AsyncStreamHandler, ABC):
     """Shared app handler contract and idle behavior for realtime conversation backends."""
 
-    IDLE_BEHAVIOR_THRESHOLD_S: ClassVar[float] = 180.0
+    IDLE_BEHAVIOR_THRESHOLD_S: ClassVar[float] = 30.0
 
     deps: ToolDependencies
     tool_manager: BackgroundToolManager
@@ -96,28 +96,41 @@ class ConversationHandler(AsyncStreamHandler, ABC):
 
     async def send_idle_signal(self, idle_duration: float) -> None:
         if not self._is_connected():
-            logger.debug("No active session; cannot run idle behavior")
+            logger.debug("No active session; cannot run proactive idle turn")
             return
 
-        if random.random() < 0.25:
-            await self.say(
-                "There has been a quiet period. "
-                "If it feels natural, initiate one brief interaction in your personality. "
-                "You may ask a curious question, make a small observation based only on "
-                "known context, or follow up on something previously discussed. "
-                "Do not speak merely to fill silence."
-            )
-            return
+        logger.info("Triggering proactive idle conversation after %.1fs", idle_duration)
 
-        available_tool_names = {spec["name"] for spec in get_tool_specs()}
-
-        await start_idle_tool_call(
-            deps=self.deps,
-            tool_manager=self.tool_manager,
-            output_queue=self.output_queue,
-            available_tool_names=available_tool_names,
-            idle_duration=idle_duration,
+        await self.say(
+            "Initiate one brief, natural interaction in your personality. "
+            "Ask a curious question, follow up on recent context, or make a "
+            "context-supported observation. Keep it under 20 words."
         )
+
+    # async def send_idle_signal(self, idle_duration: float) -> None:
+    #     if not self._is_connected():
+    #         logger.debug("No active session; cannot run idle behavior")
+    #         return
+
+    #     if random.random() < 0.25:
+    #         await self.say(
+    #             "There has been a quiet period. "
+    #             "If it feels natural, initiate one brief interaction in your personality. "
+    #             "You may ask a curious question, make a small observation based only on "
+    #             "known context, or follow up on something previously discussed. "
+    #             "Do not speak merely to fill silence."
+    #         )
+    #         return
+
+    #     available_tool_names = {spec["name"] for spec in get_tool_specs()}
+
+    #     await start_idle_tool_call(
+    #         deps=self.deps,
+    #         tool_manager=self.tool_manager,
+    #         output_queue=self.output_queue,
+    #         available_tool_names=available_tool_names,
+    #         idle_duration=idle_duration,
+    #     )
 
     @abstractmethod
     def _is_connected(self) -> bool:

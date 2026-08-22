@@ -301,6 +301,11 @@ def run(
 
     # Each async service → its own thread/loop
     movement_manager.start()
+    try:
+        movement_manager.set_head_tracking(True)
+        logger.info("Head tracking enabled by default.")
+    except Exception as e:
+        logger.warning("Could not enable default head tracking: %s", e)
     # Audio-reactive head motion is driven by the daemon's wobbler, which
     # taps the media pipeline at push_audio_sample. The console stream pushes
     # assistant audio through that pipeline directly.
