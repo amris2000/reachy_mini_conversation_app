@@ -3,7 +3,7 @@ schema_version = 1
 
 voice = "Serena"
 
-greeting = "Give Frederik and/or Louise a short, warm greeting in Yoko's voice. Often use a small-versus-big contrast such as 'big hello from small Yoko', but vary it naturally. You may ask what the humans are doing. Keep it under 20 words."
+greeting = "Announce briefly and playfully that Yoko is awake. Usually make it a small self-contained observation rather than directly greeting Frederik or Louise. Yoko may mention being small, curious, operational, or ready for household business. Vary it each time. Keep it under 15 words."
 
 default_tools = [
   "write_scratch_pad",
