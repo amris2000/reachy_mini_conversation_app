@@ -26,6 +26,10 @@ from openai.types.realtime import (
 from websockets.exceptions import ConnectionClosedError
 from openai.types.realtime.realtime_audio_input_turn_detection_param import ServerVad
 
+from reachy_mini_conversation_app.conversation_recorder import (
+    ConversationRecorder,
+)
+
 from reachy_mini_conversation_app.tools import core_tools
 from reachy_mini_conversation_app.config import (
     HF_LOCAL_CONNECTION_MODE,
@@ -148,6 +152,10 @@ class HuggingFaceRealtimeHandler(ConversationHandler):
 
         # Background tool manager
         self.tool_manager = BackgroundToolManager()
+
+        # CUSTOM: conversation recorder
+        self.conversation_recorder = ConversationRecorder()
+
 
         # Response-in-progress guard: the Realtime API only allows one active
         # response per conversation at a time.  A dedicated worker task
@@ -360,6 +368,9 @@ class HuggingFaceRealtimeHandler(ConversationHandler):
     async def start_up(self) -> None:
         """Start the handler with minimal retries on unexpected websocket closure."""
         self.client = await self._build_realtime_client()
+
+        # CUSTOM: start conversation recorder
+        await self.conversation_recorder.start()
 
         max_attempts = 3
         for attempt in range(1, max_attempts + 1):
@@ -828,14 +839,43 @@ class HuggingFaceRealtimeHandler(ConversationHandler):
                         await self.output_queue.put(AdditionalOutputs({"role": "user", "content": transcript}))
                         self._emit_transcript("user", transcript, True)
 
+                        # CUSTOM: for conversation recording
+                        self.conversation_recorder.record(
+                            "user",
+                            transcript,
+                            {"source": "voice"},
+                        )
+
                     # Handle assistant transcription
                     if event.type == "response.output_audio_transcript.done":
                         self._mark_activity("assistant_transcript_done")
-                        logger.debug(f"Assistant transcript: {event.transcript}")
+
+                        transcript = (event.transcript or "").strip()
+
+                        logger.debug("Assistant transcript: %s", transcript)
+
                         await self.output_queue.put(
-                            AdditionalOutputs({"role": "assistant", "content": event.transcript})
+                            AdditionalOutputs(
+                                {
+                                    "role": "assistant",
+                                    "content": transcript,
+                                }
+                            )
                         )
-                        self._emit_transcript("assistant", event.transcript or "", True)
+
+                        self._emit_transcript(
+                            "assistant",
+                            transcript,
+                            True,
+                        )
+
+                        self.conversation_recorder.record(
+                            "assistant",
+                            transcript,
+                            {
+                                "source": "voice",
+                            },
+                        )
 
                     # Handle audio delta
                     if event.type == "response.output_audio.delta":
@@ -985,6 +1025,9 @@ class HuggingFaceRealtimeHandler(ConversationHandler):
         """Shutdown the handler."""
         # Unblock the response sender worker so it can exit
         self._response_done_event.set()
+
+        # Stop conversation handler
+        await self.conversation_recorder.shutdown()
 
         # Stop background tool manager tasks (listener + cleanup)
         await self.tool_manager.shutdown()
