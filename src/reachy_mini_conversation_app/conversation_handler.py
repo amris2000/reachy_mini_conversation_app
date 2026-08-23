@@ -1,5 +1,5 @@
 from __future__ import annotations
-from random import random
+import random
 import time
 import asyncio
 import logging
@@ -99,7 +99,8 @@ class ConversationHandler(AsyncStreamHandler, ABC):
             logger.debug("No active session; cannot run idle behavior")
             return
 
-        if self.deps.proactive_enabled and random.random() < 0.5:
+        roll = random.random()
+        if self.deps.proactive_enabled and roll < 0.5:
             logger.info(
                 "Triggering proactive idle conversation after %.1fs",
                 idle_duration,
