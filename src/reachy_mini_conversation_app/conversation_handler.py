@@ -99,14 +99,17 @@ class ConversationHandler(AsyncStreamHandler, ABC):
             logger.debug("No active session; cannot run idle behavior")
             return
 
+
+
+        roll = random.random()
+
         logger.info(
             "Idle signal after %.1fs: proactive_enabled=%s roll=%.3f",
             idle_duration,
             self.deps.proactive_enabled,
             roll,
         )
-
-        roll = random.random()
+        
         if self.deps.proactive_enabled and roll < 0.5:
             logger.info(
                 "Triggering proactive idle conversation after %.1fs",
