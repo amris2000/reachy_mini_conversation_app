@@ -43,7 +43,7 @@ class ConversationRecorder:
                         "title": None,
                         "summary": None,
                         "metadata": {
-                            "source": "yoko",
+                            "source": "winston",
                         },
                     },
                 )
