@@ -12,8 +12,8 @@ class SetProactiveMode(Tool):
 
     name = "set_proactive_mode"
     description = (
-        "Enable or disable Yoko's proactive idle questions. "
-        "Use this when the user asks Yoko to stop initiating conversations, "
+        "Enable or disable Winston's proactive idle questions. "
+        "Use this when the user asks Winston to stop initiating conversations, "
         "be quiet for a while, or resume proactive conversation."
     )
 
